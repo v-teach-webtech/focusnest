@@ -1,0 +1,173 @@
+{% extends 'base.html' %} {% block content %}
+
+<div class="row">
+  <div class="col-12">
+    <h1 class="mb-4">
+      <i class="bi bi-house-door"></i> Welcome, {{ user.username }}!
+    </h1>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-12">
+    {% if day_active %}
+    <div
+      class="alert alert-success d-flex justify-content-between align-items-center"
+      role="alert"
+    >
+      <div>
+        <h4 class="alert-heading">
+          <i class="bi bi-circle-fill blink"></i> Your day is active!
+        </h4>
+        <p class="mb-0">
+          You're in focus mode. Keep up the great work! {% if started_at %}
+          <br /><small>Started at: {{ started_at|date:"g:i A" }}</small>
+          {% endif %}
+        </p>
+      </div>
+      <form method="post" action="{% url 'pause_day' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-warning">
+          <i class="bi bi-pause-circle"></i> Pause Day
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <div
+      class="alert alert-info d-flex justify-content-between align-items-center"
+      role="alert"
+    >
+      <div>
+        <h4 class="alert-heading">
+          <i class="bi bi-circle"></i> Ready to start?
+        </h4>
+        <p class="mb-0">
+          Click "Start My Day" to begin tracking your productivity.
+        </p>
+      </div>
+      <form method="post" action="{% url 'start_my_day' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-lg">
+          <i class="bi bi-play-circle"></i> Start My Day
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Statistics Row -->
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card text-white bg-primary">
+      <div class="card-body">
+        <h5 class="card-title">
+          <i class="bi bi-list-task"></i> Total Tasks Today
+        </h5>
+        <h2 class="mb-0">{{ total_tasks }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-white bg-success">
+      <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-check-circle"></i> Completed</h5>
+        <h2 class="mb-0">{{ completed_tasks }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-white bg-warning">
+      <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-clock"></i> Pending</h5>
+        <h2 class="mb-0">{{ pending_tasks }}</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-check-square"></i> Today's Tasks</h5>
+      </div>
+      <div class="card-body">
+        {% if tasks_today %}
+        <ul class="list-group list-group-flush">
+          {% for task in tasks_today|slice:":5" %}
+          <li class="list-group-item">
+            {% if task.completed %}
+            <i class="bi bi-check-circle-fill text-success"></i>
+            <span class="text-decoration-line-through">{{ task.title }}</span>
+            {% else %}
+            <i class="bi bi-circle text-muted"></i>
+            {{ task.title }} {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% if tasks_today|length > 5 %}
+        <div class="text-center mt-3">
+          <a
+            href="{% url 'tasks_list' %}"
+            class="btn btn-sm btn-outline-primary"
+          >
+            View All Tasks
+          </a>
+        </div>
+        {% endif %} {% else %}
+        <p class="text-muted mb-0">No tasks yet today.</p>
+        {% endif %} {% if day_active %}
+        <div class="mt-3">
+          <a href="{% url 'tasks_list' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Manage Tasks
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="bi bi-arrow-repeat"></i> Today's Habits</h5>
+      </div>
+      <div class="card-body">
+        {% if habits_with_status %}
+        <ul class="list-group list-group-flush">
+          {% for item in habits_with_status %}
+          <li
+            class="list-group-item d-flex justify-content-between align-items-center"
+          >
+            <span>
+              {% if item.completed_today %}
+              <i class="bi bi-check-circle-fill text-success"></i>
+              <strong>{{ item.habit.name }}</strong>
+              {% else %}
+              <i class="bi bi-circle text-muted"></i>
+              {{ item.habit.name }} {% endif %}
+            </span>
+            {% if item.completed_today %}
+            <span class="badge bg-success">Done</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">No habits defined yet.</p>
+        {% endif %}
+
+        <div class="mt-3">
+          <a href="{% url 'habit_list' %}" class="btn btn-info">
+            <i class="bi bi-arrow-repeat"></i> Manage Habits
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

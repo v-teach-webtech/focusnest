@@ -1,0 +1,166 @@
+{% extends 'base.html' %} {% block content %}
+<div class="row">
+  <div class="col-12">
+    <h1 class="mb-4"><i class="bi bi-arrow-repeat"></i> My Habits</h1>
+  </div>
+</div>
+
+<!-- Info Alert -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="alert alert-info">
+      <i class="bi bi-info-circle"></i>
+      <strong>About Habits:</strong>
+      Habits are recurring behaviors you track daily. Create them once, mark
+      them done each day. {% if not day_active %}
+      <br /><em>Note: You need to start your day to mark habits as done.</em>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Add Habit Form -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Create New Habit</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'habit_create' %}" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-10">
+            <input
+              type="text"
+              name="name"
+              class="form-control"
+              placeholder="e.g., Exercise, Meditate, Read"
+              required
+            />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-info w-100">
+              <i class="bi bi-plus"></i> Create
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Habits List -->
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+          <i class="bi bi-list-ul"></i>
+          My Habits ({{ habits_with_status|length }})
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if habits_with_status %}
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Habit</th>
+                <th class="text-center">Today's Status</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in habits_with_status %}
+              <tr>
+                <td>
+                  <strong>{{ item.habit.name }}</strong>
+                  <br />
+                  <small class="text-muted">
+                    Created: {{ item.habit.created_at|date:"M d, Y" }}
+                  </small>
+                </td>
+                <td class="text-center">
+                  {% if item.completed_today %}
+                  <span class="badge bg-success">
+                    <i class="bi bi-check-circle-fill"></i> Done Today
+                  </span>
+                  {% else %}
+                  <span class="badge bg-secondary">
+                    <i class="bi bi-circle"></i> Not Done
+                  </span>
+                  {% endif %}
+                </td>
+                <td class="text-center">
+                  <div class="btn-group" role="group">
+                    {% if day_active and not item.completed_today %}
+                    <form
+                      method="post"
+                      action="{% url 'habit_mark_done' item.habit.id %}"
+                      class="d-inline"
+                    >
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-success btn-sm">
+                        <i class="bi bi-check-circle"></i> Mark Done
+                      </button>
+                    </form>
+                    {% elif not day_active %}
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      disabled
+                    >
+                      <i class="bi bi-lock"></i> Start Day First
+                    </button>
+                    {% else %}
+                    <button
+                      type="button"
+                      class="btn btn-success btn-sm"
+                      disabled
+                    >
+                      <i class="bi bi-check-circle-fill"></i> Already Done
+                    </button>
+                    {% endif %}
+
+                    <form
+                      method="post"
+                      action="{% url 'habit_delete' item.habit.id %}"
+                      class="d-inline"
+                    >
+                      {% csrf_token %}
+                      <button
+                        type="submit"
+                        class="btn btn-danger btn-sm"
+                        onclick="return confirm('Delete this habit and all its logs?')"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-arrow-repeat text-muted" style="font-size: 3rem"></i>
+          <p class="text-muted mt-3">
+            No habits yet. Create your first habit above!
+          </p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mt-4">
+  <div class="col-12 text-center">
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

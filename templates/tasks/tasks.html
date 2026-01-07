@@ -1,0 +1,185 @@
+{% extends 'base.html' %} {% block content %}
+<div class="row">
+  <div class="col-12">
+    <h1 class="mb-4"><i class="bi bi-check-square"></i> My Tasks</h1>
+  </div>
+</div>
+
+<!-- Add Task Form -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Add New Task</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'task_create' %}" class="row g-3">
+          {% csrf_token %}
+          <div class="col-md-10">
+            <input
+              type="text"
+              name="title"
+              class="form-control"
+              placeholder="What needs to be done?"
+              required
+              autofocus
+            />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">
+              <i class="bi bi-plus"></i> Add
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Tasks -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-warning">
+        <h5 class="mb-0">
+          <i class="bi bi-clock"></i> Pending Tasks ({{ pending_tasks.count }})
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if pending_tasks %}
+        <ul class="list-group">
+          {% for task in pending_tasks %}
+          <li
+            class="list-group-item d-flex justify-content-between align-items-center"
+          >
+            <div class="flex-grow-1">
+              <i class="bi bi-circle text-muted"></i>
+              <strong>{{ task.title }}</strong>
+              <br />
+              <small class="text-muted">
+                Created: {{ task.created_at|date:"M d, Y g:i A" }}
+              </small>
+            </div>
+            <div class="btn-group" role="group">
+              <form
+                method="post"
+                action="{% url 'task_toggle' task.id %}"
+                class="d-inline"
+              >
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="btn btn-success btn-sm"
+                  title="Mark Complete"
+                >
+                  <i class="bi bi-check-circle"></i>
+                </button>
+              </form>
+              <form
+                method="post"
+                action="{% url 'task_delete' task.id %}"
+                class="d-inline"
+              >
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="btn btn-danger btn-sm"
+                  title="Delete"
+                  onclick="return confirm('Delete this task?')"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-center py-5">
+          <i
+            class="bi bi-check-circle text-success"
+            style="font-size: 3rem"
+          ></i>
+          <p class="text-muted mt-3">No pending tasks! Great job! 🎉</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Completed Tasks -->
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">
+          <i class="bi bi-check-circle-fill"></i> Completed Tasks
+          ({{completed_tasks.count }})
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if completed_tasks %}
+        <ul class="list-group">
+          {% for task in completed_tasks %}
+          <li
+            class="list-group-item d-flex justify-content-between align-items-center"
+          >
+            <div class="flex-grow-1">
+              <i class="bi bi-check-circle-fill text-success"></i>
+              <span class="text-decoration-line-through">{{ task.title }}</span>
+              <br />
+              <small class="text-muted">
+                Created: {{ task.created_at|date:"M d, Y g:i A" }}
+              </small>
+            </div>
+            <div class="btn-group" role="group">
+              <form
+                method="post"
+                action="{% url 'task_toggle' task.id %}"
+                class="d-inline"
+              >
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="btn btn-warning btn-sm"
+                  title="Reopen"
+                >
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+              </form>
+              <form
+                method="post"
+                action="{% url 'task_delete' task.id %}"
+                class="d-inline"
+              >
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="btn btn-danger btn-sm"
+                  title="Delete"
+                  onclick="return confirm('Delete this task?')"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">No completed tasks yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mt-4">
+  <div class="col-12 text-center">
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

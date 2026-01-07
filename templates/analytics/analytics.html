@@ -1,0 +1,267 @@
+{% extends 'base.html' %} {% load static %} {% block extra_css %}
+<style>
+  .chart-container {
+    position: relative;
+    height: 400px;
+    margin-bottom: 2rem;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="row">
+  <div class="col-12">
+    <h1 class="mb-4"><i class="bi bi-graph-up"></i> Analytics & Insights</h1>
+  </div>
+</div>
+
+<!-- Task Statistics Cards -->
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card text-white bg-primary">
+      <div class="card-body text-center">
+        <i class="bi bi-list-task" style="font-size: 2rem"></i>
+        <h3 class="mt-2">{{ task_stats.total }}</h3>
+        <p class="mb-0">Total Tasks</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-white bg-success">
+      <div class="card-body text-center">
+        <i class="bi bi-check-circle" style="font-size: 2rem"></i>
+        <h3 class="mt-2">{{ task_stats.completed }}</h3>
+        <p class="mb-0">Completed</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-white bg-warning">
+      <div class="card-body text-center">
+        <i class="bi bi-clock" style="font-size: 2rem"></i>
+        <h3 class="mt-2">{{ task_stats.pending }}</h3>
+        <p class="mb-0">Pending</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Habit Completion Chart -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-info text-white">
+        <h5 class="mb-0">
+          <i class="bi bi-graph-up"></i> Habit Completion - Last 7 Days
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if habits %}
+        <div class="chart-container">
+          <canvas id="habitChart"></canvas>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-graph-up text-muted" style="font-size: 3rem"></i>
+          <p class="text-muted mt-3">
+            No habit data yet. Create habits to see analytics!
+          </p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Habit Summary Table -->
+{% if habits %}
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-list-ul"></i> Habit Summary</h5>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Habit</th>
+                <th class="text-center">Days Completed (Last 7 Days)</th>
+                <th class="text-center">Completion Rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for habit in habits %}
+              <tr>
+                <td><strong>{{ habit.name }}</strong></td>
+                <td class="text-center">
+                  {% with logs_count=habit.logs.all|length %} {{ logs_count }} /
+                  7 {% endwith %}
+                </td>
+                <td class="text-center">
+                  {% with logs_count=habit.logs.all|length %} {% widthratio logs_count 7 100 %}% {% endwith %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Completion Rate Doughnut -->
+{% if task_stats.total > 0 %}
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">
+          <i class="bi bi-pie-chart"></i> Task Completion Rate
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height: 300px">
+          <canvas id="taskCompletionChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header bg-warning">
+        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Insights</h5>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled">
+          <li class="mb-3">
+            <i class="bi bi-check-circle text-success"></i>
+            <strong>Completion Rate:</strong>
+            {% if task_stats.total > 0 %} {% widthratio task_stats.completed task_stats.total 100 %}% {% else %} N/A {% endif %}
+          </li>
+          <li class="mb-3">
+            <i class="bi bi-graph-up text-info"></i>
+            <strong>Total Habits:</strong> {{ habits|length }}
+          </li>
+          <li class="mb-3">
+            <i class="bi bi-calendar-check text-primary"></i>
+            <strong>Keep it up!</strong>
+            Consistency is key to building lasting habits.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row">
+  <div class="col-12 text-center">
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  // Parse data from Django
+  const habitData = {{ habit_data|safe }};
+  const dateLabels = {{ date_labels|safe }};
+  const taskStats = {
+      completed: {{ task_stats.completed }},
+      pending: {{ task_stats.pending }}
+  };
+
+  // Colors for charts
+  const colors = [
+      'rgba(54, 162, 235, 0.8)',
+      'rgba(255, 99, 132, 0.8)',
+      'rgba(75, 192, 192, 0.8)',
+      'rgba(255, 206, 86, 0.8)',
+      'rgba(153, 102, 255, 0.8)',
+      'rgba(255, 159, 64, 0.8)',
+  ];
+
+  // Habit Completion Line Chart
+  if (habitData.length > 0) {
+      const habitCtx = document.getElementById('habitChart');
+      if (habitCtx) {
+          const datasets = habitData.map((habit, index) => ({
+              label: habit.name,
+              data: habit.data,
+              borderColor: colors[index % colors.length],
+              backgroundColor: colors[index % colors.length].replace('0.8', '0.2'),
+              tension: 0.4,
+              fill: true
+          }));
+
+          new Chart(habitCtx, {
+              type: 'line',
+              data: {
+                  labels: dateLabels,
+                  datasets: datasets
+              },
+              options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                      legend: {
+                          position: 'top',
+                      },
+                      title: {
+                          display: false
+                      }
+                  },
+                  scales: {
+                      y: {
+                          beginAtZero: true,
+                          max: 1,
+                          ticks: {
+                              stepSize: 1,
+                              callback: function(value) {
+                                  return value === 1 ? 'Done' : 'Not Done';
+                              }
+                          }
+                      }
+                  }
+              }
+          });
+      }
+  }
+
+  // Task Completion Doughnut Chart
+  const taskCtx = document.getElementById('taskCompletionChart');
+  if (taskCtx && (taskStats.completed > 0 || taskStats.pending > 0)) {
+      new Chart(taskCtx, {
+          type: 'doughnut',
+          data: {
+              labels: ['Completed', 'Pending'],
+              datasets: [{
+                  data: [taskStats.completed, taskStats.pending],
+                  backgroundColor: [
+                      'rgba(75, 192, 192, 0.8)',
+                      'rgba(255, 206, 86, 0.8)'
+                  ],
+                  borderWidth: 2
+              }]
+          },
+          options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                  legend: {
+                      position: 'bottom'
+                  }
+              }
+          }
+      });
+  }
+</script>
+{% endblock %}
